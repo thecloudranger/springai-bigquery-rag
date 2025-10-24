@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>RAG Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .status { background-color: #f0f8ff; }
+        .upload { background-color: #f0fff0; }
+        .query { background-color: #fff8f0; }
+        button { margin: 5px; padding: 8px 15px; }
+        input[type="file"], input[type="text"] { margin: 5px; padding: 5px; }
+        #response { margin-top: 10px; padding: 10px; background-color: #f9f9f9; border-radius: 3px; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+    <h1>RAG Demo - Document Q&A System</h1>
+    
+    <div class="section status">
+        <h2>📊 Database Status</h2>
+        <button onclick="checkStatus()">Check Status</button>
+        <button onclick="clearTable()" style="background-color: #ffcccc;">Clear Table</button>
+        <div id="statusInfo"></div>
+    </div>
+
+    <div class="section upload">
+        <h2>📄 Upload PDF</h2>
+        <form action="/api/upload" method="post" enctype="multipart/form-data">
+            <input type="file" name="file" accept=".pdf" required/>
+            <br>
+            <label>
+                <input type="checkbox" name="clearTable" value="true"/> 
+                Clear existing data before upload
+            </label>
+            <br>
+            <button type="submit">Upload & Process</button>
+        </form>
+    </div>
+
+    <div class="section query">
+        <h2>❓ Ask a Question</h2>
+        <form id="askForm">
+            <input type="text" id="question" name="question" placeholder="Your question" style="width: 300px;"/>
+            <button type="submit">Ask</button>
+        </form>
+        <div id="response"></div>
+    </div>
+
+    <script>
+        // Check database status
+        async function checkStatus() {
+            try {
+                const response = await fetch("/api/status");
+                const data = await response.json();
+                const statusDiv = document.getElementById("statusInfo");
+                
+                if (data.exists) {
+                    let html = `<div class="success">✅ ${data.message}</div>`;
+                    if (data.sampleData && data.sampleData.length > 0) {
+                        html += `<div><strong>Sample data:</strong></div><ul>`;
+                        data.sampleData.forEach(item => {
+                            html += `<li>${item.doc_id} - ${item.chunk_id} (${item.content_length} chars)</li>`;
+                        });
+                        html += `</ul>`;
+                    }
+                    statusDiv.innerHTML = html;
+                } else {
+                    statusDiv.innerHTML = `<div class="error">❌ ${data.message}</div>`;
+                }
+            } catch (error) {
+                document.getElementById("statusInfo").innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Clear table
+        async function clearTable() {
+            if (!confirm("Are you sure you want to clear all data from the table?")) {
+                return;
+            }
+            
+            try {
+                const response = await fetch("/api/clear", { method: "POST" });
+                const data = await response.json();
+                const statusDiv = document.getElementById("statusInfo");
+                
+                if (data.status === "success") {
+                    statusDiv.innerHTML = `<div class="success">✅ ${data.message}</div>`;
+                } else {
+                    statusDiv.innerHTML = `<div class="error">❌ ${data.message}</div>`;
+                }
+            } catch (error) {
+                document.getElementById("statusInfo").innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Ask question
+        document.getElementById("askForm").onsubmit = async function(e) {
+            e.preventDefault();
+            const q = document.getElementById("question").value;
+            const responseDiv = document.getElementById("response");
+            responseDiv.innerHTML = "Thinking...";
+            
+            try {
+                const res = await fetch("/api/ask", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: "question=" + encodeURIComponent(q)
+                });
+                
+                if (res.ok) {
+                    const json = await res.json();
+                    responseDiv.innerHTML = json.map(item => `<div style="margin: 10px 0; padding: 10px; background: white; border-left: 3px solid #007acc;">${item}</div>`).join('');
+                } else {
+                    responseDiv.innerHTML = `<div class="error">Error: ${res.status} ${res.statusText}</div>`;
+                }
+            } catch (error) {
+                responseDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        };
+
+        // Check status on page load
+        window.onload = function() {
+            checkStatus();
+        };
+    </script>
+</body>
+</html>

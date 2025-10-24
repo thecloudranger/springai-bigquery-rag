@@ -1,0 +1,42 @@
+# =============================================================================
+# Spring AI + BigQuery RAG Application Configuration
+# =============================================================================
+# 
+# Copy this file to src/main/resources/application.properties and update the values below
+# DO NOT commit application.properties to version control
+#
+# =============================================================================
+
+# Your Google Cloud Project ID
+# Find this in the Google Cloud Console or run: gcloud config get-value project
+spring.cloud.gcp.project-id=your-project-id-here
+
+# Google Cloud region for Vertex AI services
+# Must be a region that supports Vertex AI (e.g., us-central1, us-east1, europe-west1)
+spring.cloud.gcp.region=us-central1
+
+# Port for the Spring Boot application
+server.port=8080
+
+# =============================================================================
+# Setup Instructions
+# =============================================================================
+#
+# 1. Copy this file to the correct location:
+#    cp application.properties.example src/main/resources/application.properties
+#
+# 2. Update the following required values:
+#    - spring.cloud.gcp.project-id: Your GCP project ID
+#    - spring.cloud.gcp.region: Your preferred region (us-central1 recommended)
+#
+# 3. Ensure you have authenticated with Google Cloud:
+#    gcloud auth application-default login
+#
+# 4. Make sure the following APIs are enabled in your GCP project:
+#    - Vertex AI API
+#    - BigQuery API
+#
+# 5. The application will automatically create the BigQuery dataset and table
+#    on first run with the correct schema
+#
+# =============================================================================
